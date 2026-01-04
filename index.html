@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Ejecutivo de KPIs | En Tiempo Real</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #f0f4f8;
+            --bg-secondary: #e2e8f0;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f8fafc;
+            --bg-table-row: #f8fafc;
+            --bg-table-hover: #e0f2fe;
+            --accent-blue: #2563eb;
+            --accent-purple: #7c3aed;
+            --accent-cyan: #0891b2;
+            --accent-green: #059669;
+            --accent-red: #dc2626;
+            --accent-yellow: #d97706;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(37, 99, 235, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(124, 58, 237, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .dashboard {
+            position: relative;
+            z-index: 1;
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding: 1.25rem 1.5rem;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+        }
+
+        .header-left h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .header-left h1 span {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-left p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #fef2f2;
+            padding: 0.5rem 1rem;
+            border-radius: 30px;
+            border: 1px solid #fecaca;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-red);
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .live-badge span {
+            color: var(--accent-red);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .db-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #ecfdf5;
+            padding: 0.5rem 1rem;
+            border-radius: 30px;
+            border: 1px solid #a7f3d0;
+        }
+
+        .db-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: dbPulse 2s infinite;
+        }
+
+        @keyframes dbPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(5, 150, 105, 0); }
+        }
+
+        .db-badge span {
+            color: var(--accent-green);
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .time-badge {
+            background: #eff6ff;
+            padding: 0.5rem 1rem;
+            border-radius: 10px;
+            border: 1px solid #bfdbfe;
+        }
+
+        .time-badge span {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-blue);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* Métricas */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            border-radius: 4px 0 0 4px;
+        }
+
+        .metric-card:nth-child(1)::before { background: var(--accent-blue); }
+        .metric-card:nth-child(2)::before { background: var(--accent-purple); }
+        .metric-card:nth-child(3)::before { background: var(--accent-cyan); }
+        .metric-card:nth-child(4)::before { background: var(--accent-green); }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .metric-card.updating {
+            animation: updatePulse 0.4s ease-out;
+        }
+
+        @keyframes updatePulse {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.3); }
+            100% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .metric-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .metric-icon.blue { background: #dbeafe; }
+        .metric-icon.purple { background: #ede9fe; }
+        .metric-icon.cyan { background: #cffafe; }
+        .metric-icon.green { background: #d1fae5; }
+
+        .metric-trend {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+        }
+
+        .metric-trend.up { background: #d1fae5; color: var(--accent-green); }
+        .metric-trend.down { background: #fee2e2; color: var(--accent-red); }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .metric-value.flash-up { color: var(--accent-green); }
+        .metric-value.flash-down { color: var(--accent-red); }
+
+        .metric-subtitle {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Stats secundarios */
+        .secondary-stats {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-mini {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stat-mini-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+
+        .stat-mini-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1.8fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-live {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.7rem;
+            color: var(--accent-green);
+            background: #ecfdf5;
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            border: 1px solid #a7f3d0;
+        }
+
+        .chart-live .dot {
+            width: 5px;
+            height: 5px;
+            background: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        .chart-container {
+            height: 240px;
+        }
+
+        .charts-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* TABLAS DE DATOS */
+        .data-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .table-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .data-table thead {
+            background: var(--bg-table-row);
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .data-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .data-table tbody tr {
+            transition: background 0.2s;
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--bg-table-hover);
+        }
+
+        .data-table tbody tr.updated {
+            animation: rowUpdate 0.5s ease-out;
+        }
+
+        @keyframes rowUpdate {
+            0% { background: #dbeafe; }
+            100% { background: transparent; }
+        }
+
+        .table-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+        }
+
+        .table-value.positive { color: var(--accent-green); }
+        .table-value.negative { color: var(--accent-red); }
+
+        .table-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .table-badge.success { background: #d1fae5; color: var(--accent-green); }
+        .table-badge.warning { background: #fef3c7; color: var(--accent-yellow); }
+        .table-badge.danger { background: #fee2e2; color: var(--accent-red); }
+        .table-badge.info { background: #dbeafe; color: var(--accent-blue); }
+
+        .table-progress {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 0.3rem;
+        }
+
+        .table-progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .table-progress-fill.green { background: linear-gradient(90deg, #10b981, #34d399); }
+        .table-progress-fill.blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+        .table-progress-fill.yellow { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+
+        /* Activity Feed */
+        .activity-feed {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.5rem;
+        }
+
+        .activity-list {
+            list-style: none;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem;
+            border-radius: 10px;
+            margin-bottom: 0.5rem;
+            background: var(--bg-table-row);
+            border: 1px solid var(--border-color);
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-15px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .activity-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .activity-icon.sale { background: #d1fae5; }
+        .activity-icon.visit { background: #dbeafe; }
+        .activity-icon.signup { background: #ede9fe; }
+        .activity-icon.alert { background: #fef3c7; }
+
+        .activity-content { flex: 1; }
+        .activity-content h4 { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.1rem; }
+        .activity-content span { font-size: 0.75rem; color: var(--text-muted); }
+
+        .activity-amount {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent-green);
+        }
+
+        .activity-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .footer p { color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 0.3rem; }
+        .footer-links { display: flex; justify-content: center; gap: 2rem; margin-top: 0.75rem; }
+        .footer-links a { color: var(--accent-blue); text-decoration: none; font-weight: 500; font-size: 0.85rem; }
+        .footer-links a:hover { text-decoration: underline; }
+
+        /* Floating Widget */
+        .floating-widget {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 0.875rem 1.25rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 0.875rem;
+        }
+
+        .floating-widget .icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .floating-widget .data h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .floating-widget .data span {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .secondary-stats { grid-template-columns: repeat(3, 1fr); }
+            .charts-grid, .charts-row-2, .data-section { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 1rem; text-align: center; }
+            .header-right { flex-wrap: wrap; justify-content: center; }
+            .metrics-grid { grid-template-columns: 1fr; }
+            .secondary-stats { grid-template-columns: repeat(2, 1fr); }
+            .floating-widget { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    
+    <div class="dashboard">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <h1>📊 <span>Dashboard Ejecutivo de KPIs</span></h1>
+                <p>Monitoreo en tiempo real del rendimiento empresarial</p>
+            </div>
+            <div class="header-right">
+                <div class="live-badge">
+                    <div class="live-dot"></div>
+                    <span>EN VIVO</span>
+                </div>
+                <div class="db-badge">
+                    <div class="db-dot"></div>
+                    <span>PostgreSQL Conectado</span>
+                </div>
+                <div class="time-badge">
+                    <span id="currentTime">00:00:00</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Métricas principales -->
+        <div class="metrics-grid">
+            <div class="metric-card" id="card-revenue">
+                <div class="metric-header">
+                    <div class="metric-icon blue">💰</div>
+                    <div class="metric-trend up" id="revenue-trend">↑ 12.4%</div>
+                </div>
+                <div class="metric-label">Ingresos Hoy</div>
+                <div class="metric-value" id="revenue-value">$0</div>
+                <div class="metric-subtitle">vs. ayer</div>
+            </div>
+            <div class="metric-card" id="card-visitors">
+                <div class="metric-header">
+                    <div class="metric-icon purple">👥</div>
+                    <div class="metric-trend up" id="visitors-trend">↑ 127</div>
+                </div>
+                <div class="metric-label">Visitantes Activos</div>
+                <div class="metric-value" id="visitors-value">0</div>
+                <div class="metric-subtitle">en este momento</div>
+            </div>
+            <div class="metric-card" id="card-orders">
+                <div class="metric-header">
+                    <div class="metric-icon cyan">🛒</div>
+                    <div class="metric-trend up" id="orders-trend">↑ 8.2%</div>
+                </div>
+                <div class="metric-label">Órdenes Hoy</div>
+                <div class="metric-value" id="orders-value">0</div>
+                <div class="metric-subtitle">+23 última hora</div>
+            </div>
+            <div class="metric-card" id="card-conversion">
+                <div class="metric-header">
+                    <div class="metric-icon green">📈</div>
+                    <div class="metric-trend up" id="conversion-trend">↑ 0.8%</div>
+                </div>
+                <div class="metric-label">Tasa Conversión</div>
+                <div class="metric-value" id="conversion-value">0%</div>
+                <div class="metric-subtitle">meta: 5%</div>
+            </div>
+        </div>
+
+        <!-- Stats secundarios -->
+        <div class="secondary-stats">
+            <div class="stat-mini">
+                <div class="stat-mini-value" id="stat-pageviews" style="color: var(--accent-blue);">0</div>
+                <div class="stat-mini-label">Páginas Vistas</div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-value" id="stat-sessions" style="color: var(--accent-purple);">0</div>
+                <div class="stat-mini-label">Sesiones</div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-value" id="stat-bounce" style="color: var(--accent-yellow);">0%</div>
+                <div class="stat-mini-label">Rebote</div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-value" id="stat-duration" style="color: var(--accent-cyan);">0:00</div>
+                <div class="stat-mini-label">Duración Prom.</div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-value" id="stat-cart" style="color: var(--accent-green);">0</div>
+                <div class="stat-mini-label">En Carrito</div>
+            </div>
+            <div class="stat-mini">
+                <div class="stat-mini-value" id="stat-pending" style="color: var(--accent-red);">0</div>
+                <div class="stat-mini-label">Pendientes</div>
+            </div>
+        </div>
+
+        <!-- Gráficos principales -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">📈 Ventas en Tiempo Real</h3>
+                    <div class="chart-live"><div class="dot"></div> Actualizando</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="realtimeSalesChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">🏷️ Ventas por Categoría</h3>
+                    <div class="chart-live"><div class="dot"></div> En vivo</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Segunda fila de gráficos -->
+        <div class="charts-row-2">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">⚡ Tráfico por Hora</h3>
+                    <div class="chart-live"><div class="dot"></div> Streaming</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trafficChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">🌍 Ventas por Región</h3>
+                    <div class="chart-live"><div class="dot"></div> Actualizado</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="regionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLAS DE DATOS -->
+        <div class="data-section">
+            <!-- Tabla de Productos Top -->
+            <div class="table-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">🏆 Productos Más Vendidos</h3>
+                    <div class="chart-live"><div class="dot"></div> En vivo</div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="productsTable">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Ventas</th>
+                                <th>Ingresos</th>
+                                <th>Tendencia</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabla de Vendedores -->
+            <div class="table-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">👤 Rendimiento de Vendedores</h3>
+                    <div class="chart-live"><div class="dot"></div> En vivo</div>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table" id="sellersTable">
+                        <thead>
+                            <tr>
+                                <th>Vendedor</th>
+                                <th>Ventas</th>
+                                <th>Meta</th>
+                                <th>Cumplimiento</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sellersTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Transacciones Recientes -->
+        <div class="table-card" style="margin-bottom: 1.5rem;">
+            <div class="chart-header">
+                <h3 class="chart-title">💳 Últimas Transacciones</h3>
+                <div class="chart-live"><div class="dot"></div> Stream en vivo</div>
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table" id="transactionsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Producto</th>
+                            <th>Monto</th>
+                            <th>Estado</th>
+                            <th>Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="activity-feed">
+            <div class="chart-header">
+                <h3 class="chart-title">🔔 Actividad Reciente</h3>
+                <div class="chart-live"><div class="dot"></div> Stream en vivo</div>
+            </div>
+            <ul class="activity-list" id="activityList"></ul>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p><strong>Dashboard Ejecutivo de KPIs</strong> | Datos en tiempo real desde PostgreSQL</p>
+            <p>Desarrollado para visualización empresarial de alto rendimiento</p>
+            <div class="footer-links">
+                <a href="#">📧 Contacto: Javier Horacio Pérez Ricárdez</a>
+                <a href="#">💼 Celular: +52 56 1056 4095</a>
+                <a href="#">🌐 email: jahoperi@gmail.com</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Widget flotante -->
+    <div class="floating-widget">
+        <div class="icon">💳</div>
+        <div class="data">
+            <h4 id="totalTransactions">0</h4>
+            <span>Transacciones hoy</span>
+        </div>
+    </div>
+
+    <script>
+        // Estado Global
+        const state = {
+            revenue: 847500,
+            visitors: 1247,
+            orders: 156,
+            conversion: 4.7,
+            pageviews: 8934,
+            sessions: 2156,
+            bounce: 32.4,
+            duration: 245,
+            cart: 89,
+            pending: 23,
+            totalTransactions: 1847,
+            salesData: [],
+            categoryData: [4250, 3180, 2450, 1580, 1088],
+            regionData: [3850, 3420, 2980, 2298],
+            trafficData: [],
+            transactionId: 10000
+        };
+
+        for (let i = 0; i < 20; i++) {
+            state.salesData.push(Math.floor(Math.random() * 50000) + 30000);
+            state.trafficData.push(Math.floor(Math.random() * 300) + 100);
+        }
+
+        const products = [
+            { name: 'Licencia Enterprise', sales: 145, revenue: 4350000 },
+            { name: 'Consultoría Premium', sales: 89, revenue: 2670000 },
+            { name: 'Soporte Anual', sales: 234, revenue: 1872000 },
+            { name: 'Capacitación Pro', sales: 167, revenue: 1503000 },
+            { name: 'API Access', sales: 312, revenue: 936000 }
+        ];
+
+        const sellers = [
+            { name: 'Ana García', sales: 1850000, goal: 1500000 },
+            { name: 'Carlos López', sales: 1720000, goal: 1500000 },
+            { name: 'María Sánchez', sales: 1580000, goal: 1400000 },
+            { name: 'Roberto Díaz', sales: 1320000, goal: 1400000 },
+            { name: 'Laura Martínez', sales: 980000, goal: 1200000 }
+        ];
+
+        const clients = ['TechCorp SA', 'Innovate Inc', 'Global Solutions', 'DataPro', 'NetServices', 'CloudTech', 'SoftMax', 'DigiWorld'];
+        const productNames = ['Licencia Pro', 'Consultoría', 'Soporte', 'Capacitación', 'API Premium'];
+        const statuses = ['success', 'success', 'success', 'warning', 'info'];
+        const statusTexts = ['Completado', 'Completado', 'Completado', 'Pendiente', 'Procesando'];
+
+        const activityTypes = [
+            { type: 'sale', icon: '💰', class: 'sale', messages: ['Nueva venta completada', 'Pago procesado', 'Orden confirmada'] },
+            { type: 'visit', icon: '👁️', class: 'visit', messages: ['Nuevo visitante', 'Sesión iniciada', 'Usuario activo'] },
+            { type: 'signup', icon: '✨', class: 'signup', messages: ['Nuevo registro', 'Cuenta creada', 'Suscripción activa'] },
+            { type: 'alert', icon: '🔔', class: 'alert', messages: ['Meta alcanzada', 'Pico de tráfico', 'Récord de ventas'] }
+        ];
+
+        const regions = ['CDMX', 'Guadalajara', 'Monterrey', 'Puebla', 'Querétaro', 'Mérida'];
+
+        // Charts
+        Chart.defaults.color = '#64748b';
+        Chart.defaults.font.family = "'Inter', sans-serif";
+
+        const salesCtx = document.getElementById('realtimeSalesChart').getContext('2d');
+        const salesGradient = salesCtx.createLinearGradient(0, 0, 0, 240);
+        salesGradient.addColorStop(0, 'rgba(37, 99, 235, 0.2)');
+        salesGradient.addColorStop(1, 'rgba(37, 99, 235, 0)');
+
+        const salesChart = new Chart(salesCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 20}, (_, i) => `${i * 2}s`),
+                datasets: [{
+                    label: 'Ventas ($)',
+                    data: [...state.salesData],
+                    borderColor: '#2563eb',
+                    backgroundColor: salesGradient,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 300 },
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { color: '#e2e8f0' }, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' } }
+                }
+            }
+        });
+
+        const categoryChart = new Chart(document.getElementById('categoryChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Tecnología', 'Servicios', 'Consultoría', 'Capacitación', 'Soporte'],
+                datasets: [{
+                    data: [...state.categoryData],
+                    backgroundColor: ['#2563eb', '#7c3aed', '#0891b2', '#d97706', '#dc2626'],
+                    borderColor: '#ffffff',
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } } }
+            }
+        });
+
+        const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+        const trafficGradient = trafficCtx.createLinearGradient(0, 0, 0, 240);
+        trafficGradient.addColorStop(0, 'rgba(124, 58, 237, 0.2)');
+        trafficGradient.addColorStop(1, 'rgba(124, 58, 237, 0)');
+
+        const trafficChart = new Chart(trafficCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 20}, (_, i) => `${i}:00`),
+                datasets: [{
+                    label: 'Visitas',
+                    data: [...state.trafficData],
+                    borderColor: '#7c3aed',
+                    backgroundColor: trafficGradient,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 300 },
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
+                    y: { grid: { color: '#e2e8f0' } }
+                }
+            }
+        });
+
+        const regionChart = new Chart(document.getElementById('regionChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Norte', 'Sur', 'Centro', 'Este'],
+                datasets: [{
+                    label: 'Ventas',
+                    data: [...state.regionData],
+                    backgroundColor: ['#2563eb', '#7c3aed', '#0891b2', '#059669'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { grid: { color: '#e2e8f0' }, ticks: { callback: v => '$' + (v/1000) + 'K' } }
+                }
+            }
+        });
+
+        // Funciones
+        function randomVariation(value, percent) {
+            const variation = value * (percent / 100);
+            return value + (Math.random() * variation * 2 - variation);
+        }
+
+        function formatNumber(num) { return num.toLocaleString('es-MX'); }
+        function formatCurrency(num) { return '$' + num.toLocaleString('es-MX', { minimumFractionDigits: 0 }); }
+
+        function updateMetric(id, value, oldValue, isPercent = false) {
+            const el = document.getElementById(id);
+            const card = el.closest('.metric-card');
+            if (value > oldValue) el.classList.add('flash-up');
+            else if (value < oldValue) el.classList.add('flash-down');
+            card.classList.add('updating');
+            setTimeout(() => {
+                el.textContent = isPercent ? value.toFixed(1) + '%' : formatCurrency(Math.floor(value));
+                el.classList.remove('flash-up', 'flash-down');
+                card.classList.remove('updating');
+            }, 200);
+        }
+
+        function updateProductsTable() {
+            const tbody = document.getElementById('productsTableBody');
+            tbody.innerHTML = '';
+            products.forEach((p, i) => {
+                p.sales = Math.floor(randomVariation(p.sales, 2));
+                p.revenue = Math.floor(randomVariation(p.revenue, 1));
+                const trend = Math.random() > 0.3 ? 'up' : 'down';
+                const trendVal = (Math.random() * 5 + 1).toFixed(1);
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${p.name}</strong></td>
+                    <td class="table-value">${p.sales}</td>
+                    <td class="table-value">${formatCurrency(p.revenue)}</td>
+                    <td><span class="table-badge ${trend === 'up' ? 'success' : 'danger'}">${trend === 'up' ? '↑' : '↓'} ${trendVal}%</span></td>
+                `;
+                if (Math.random() > 0.7) row.classList.add('updated');
+                tbody.appendChild(row);
+            });
+        }
+
+        function updateSellersTable() {
+            const tbody = document.getElementById('sellersTableBody');
+            tbody.innerHTML = '';
+            sellers.forEach(s => {
+                s.sales = Math.floor(randomVariation(s.sales, 1));
+                const pct = Math.min((s.sales / s.goal * 100), 150).toFixed(0);
+                const color = pct >= 100 ? 'green' : pct >= 80 ? 'blue' : 'yellow';
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${s.name}</strong></td>
+                    <td class="table-value">${formatCurrency(s.sales)}</td>
+                    <td>${formatCurrency(s.goal)}</td>
+                    <td>
+                        <span class="table-value ${pct >= 100 ? 'positive' : ''}">${pct}%</span>
+                        <div class="table-progress"><div class="table-progress-fill ${color}" style="width: ${Math.min(pct, 100)}%"></div></div>
+                    </td>
+                `;
+                if (Math.random() > 0.8) row.classList.add('updated');
+                tbody.appendChild(row);
+            });
+        }
+
+        function addTransaction() {
+            const tbody = document.getElementById('transactionsTableBody');
+            state.transactionId++;
+            const statusIdx = Math.floor(Math.random() * statuses.length);
+            const amount = Math.floor(Math.random() * 50000) + 5000;
+            const row = document.createElement('tr');
+            row.classList.add('updated');
+            row.innerHTML = `
+                <td class="table-value">#${state.transactionId}</td>
+                <td>${clients[Math.floor(Math.random() * clients.length)]}</td>
+                <td>${productNames[Math.floor(Math.random() * productNames.length)]}</td>
+                <td class="table-value positive">${formatCurrency(amount)}</td>
+                <td><span class="table-badge ${statuses[statusIdx]}">${statusTexts[statusIdx]}</span></td>
+                <td style="color: var(--text-muted);">${new Date().toLocaleTimeString('es-MX')}</td>
+            `;
+            tbody.insertBefore(row, tbody.firstChild);
+            while (tbody.children.length > 8) tbody.removeChild(tbody.lastChild);
+        }
+
+        function updateAllMetrics() {
+            const oldRevenue = state.revenue;
+            state.revenue = randomVariation(state.revenue, 2);
+            if (Math.random() > 0.7) state.revenue += Math.random() * 5000;
+            updateMetric('revenue-value', state.revenue, oldRevenue);
+
+            const oldVisitors = state.visitors;
+            state.visitors = Math.floor(randomVariation(state.visitors, 5));
+            document.getElementById('visitors-value').textContent = formatNumber(state.visitors);
+            document.getElementById('visitors-trend').textContent = `${state.visitors > oldVisitors ? '↑' : '↓'} ${Math.abs(state.visitors - oldVisitors)}`;
+
+            const oldOrders = state.orders;
+            if (Math.random() > 0.6) state.orders += Math.floor(Math.random() * 3);
+            document.getElementById('orders-value').textContent = formatNumber(state.orders);
+
+            const oldConversion = state.conversion;
+            state.conversion = Math.max(2, Math.min(8, randomVariation(state.conversion, 5)));
+            document.getElementById('conversion-value').textContent = state.conversion.toFixed(1) + '%';
+
+            state.pageviews += Math.floor(Math.random() * 50);
+            state.sessions += Math.floor(Math.random() * 10);
+            state.bounce = Math.max(20, Math.min(50, randomVariation(state.bounce, 3)));
+            state.duration = Math.floor(randomVariation(state.duration, 5));
+            state.cart = Math.floor(randomVariation(state.cart, 10));
+            state.pending = Math.max(0, Math.floor(randomVariation(state.pending, 15)));
+
+            document.getElementById('stat-pageviews').textContent = formatNumber(state.pageviews);
+            document.getElementById('stat-sessions').textContent = formatNumber(state.sessions);
+            document.getElementById('stat-bounce').textContent = state.bounce.toFixed(1) + '%';
+            document.getElementById('stat-duration').textContent = `${Math.floor(state.duration / 60)}:${(state.duration % 60).toString().padStart(2, '0')}`;
+            document.getElementById('stat-cart').textContent = state.cart;
+            document.getElementById('stat-pending').textContent = state.pending;
+
+            if (Math.random() > 0.5) {
+                state.totalTransactions += Math.floor(Math.random() * 5) + 1;
+                document.getElementById('totalTransactions').textContent = formatNumber(state.totalTransactions);
+            }
+
+            document.getElementById('currentTime').textContent = new Date().toLocaleTimeString('es-MX');
+        }
+
+        function updateCharts() {
+            state.salesData.push(Math.floor(randomVariation(40000, 30)));
+            state.salesData.shift();
+            salesChart.data.datasets[0].data = [...state.salesData];
+            salesChart.update('none');
+
+            state.trafficData.push(Math.floor(randomVariation(200, 40)));
+            state.trafficData.shift();
+            trafficChart.data.datasets[0].data = [...state.trafficData];
+            trafficChart.update('none');
+
+            if (Math.random() > 0.7) {
+                state.categoryData = state.categoryData.map(v => Math.floor(randomVariation(v, 3)));
+                categoryChart.data.datasets[0].data = [...state.categoryData];
+                categoryChart.update();
+            }
+
+            if (Math.random() > 0.8) {
+                state.regionData = state.regionData.map(v => Math.floor(randomVariation(v, 2)));
+                regionChart.data.datasets[0].data = [...state.regionData];
+                regionChart.update();
+            }
+        }
+
+        function addActivity() {
+            const activity = activityTypes[Math.floor(Math.random() * activityTypes.length)];
+            const message = activity.messages[Math.floor(Math.random() * activity.messages.length)];
+            const region = regions[Math.floor(Math.random() * regions.length)];
+            const product = productNames[Math.floor(Math.random() * productNames.length)];
+            const amount = Math.floor(Math.random() * 50000) + 5000;
+            
+            const list = document.getElementById('activityList');
+            const item = document.createElement('li');
+            item.className = 'activity-item';
+            item.innerHTML = `
+                <div class="activity-icon ${activity.class}">${activity.icon}</div>
+                <div class="activity-content">
+                    <h4>${message}</h4>
+                    <span>${product} - ${region}</span>
+                </div>
+                ${activity.type === 'sale' ? `<div class="activity-amount">+${formatCurrency(amount)}</div>` : ''}
+                <div class="activity-time">${new Date().toLocaleTimeString('es-MX')}</div>
+            `;
+            list.insertBefore(item, list.firstChild);
+            while (list.children.length > 6) list.removeChild(list.lastChild);
+        }
+
+        // Inicialización
+        window.addEventListener('load', () => {
+            updateAllMetrics();
+            updateProductsTable();
+            updateSellersTable();
+            for (let i = 0; i < 5; i++) addTransaction();
+            for (let i = 0; i < 4; i++) addActivity();
+
+            setInterval(updateAllMetrics, 2000);
+            setInterval(updateCharts, 2000);
+            setInterval(updateProductsTable, 4000);
+            setInterval(updateSellersTable, 5000);
+            setInterval(addTransaction, 3000);
+            setInterval(addActivity, 3500);
+        });
+    </script>
+</body>
+</html>
